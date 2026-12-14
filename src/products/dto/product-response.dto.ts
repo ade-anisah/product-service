@@ -1,6 +1,9 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Expose } from 'class-transformer';
 
 export class ProductResponseDto {
+  @Expose()
+  readonly id: number;
+
   @Expose()
   readonly name: string;
 
@@ -15,4 +18,10 @@ export class ProductResponseDto {
 
   @Expose()
   readonly description?: string;
+
+  @Expose()
+  readonly category?: string;
+
+  @Expose()
+  readonly createdBy?: number;
 }
