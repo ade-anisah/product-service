@@ -25,8 +25,7 @@ export class CreateProductDto {
   @IsString()
   readonly category?: string;
 
-  @IsOptional()
   @IsInt()
   @IsPositive()
-  readonly createdBy?: number;
+  readonly createdBy: number; // User ID yang membuat produk
 }

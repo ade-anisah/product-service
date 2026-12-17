@@ -1,14 +1,10 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { QueryProductDto } from './dto/query-product.dto';
 import { ProductResponseDto } from './dto/product-response.dto';
 import { ResourceNotFoundException } from '../common/exceptions/resource-not-found.exception';
+import { UserClientService } from '../user-client/user-client.service';
 import { plainToInstance } from 'class-transformer';
 
 export interface Product {
@@ -19,7 +15,7 @@ export interface Product {
   stock: number;
   description?: string;
   category?: string;
-  createdBy?: number;
+  createdBy: number;
   createdAt: Date;
 }
 
@@ -34,28 +30,13 @@ export class ProductsService {
       stock: 10,
       description: 'Laptop gaming',
       category: 'electronics',
+      createdBy: 1,
       createdAt: new Date(),
     },
   ];
-
   private nextId = 2;
 
-    // Alamat User Service (port 3001)
-  private readonly userServiceUrl = 'http://localhost:3001';
-
-  private async validateUser(userId: number): Promise<void> {
-    const response = await fetch(`${this.userServiceUrl}/users/${userId}`).catch(() => null);
-
-    if (!response) {
-      throw new ServiceUnavailableException('User Service tidak dapat dihubungi');
-    }
-    if (response.status === 404) {
-      throw new BadRequestException(`User dengan ID ${userId} tidak ditemukan di User Service`);
-    }
-    if (!response.ok) {
-      throw new ServiceUnavailableException('User Service mengembalikan respons yang tidak terduga');
-    }
-  }
+  constructor(private readonly userClientService: UserClientService) {}
 
   async findAll(query: QueryProductDto = {}): Promise<ProductResponseDto[]> {
     const { category, minPrice } = query;
@@ -63,7 +44,7 @@ export class ProductsService {
       .filter(p => !category || p.category?.toLowerCase() === category.toLowerCase())
       .filter(p => minPrice === undefined || p.price >= minPrice)
       .map(p =>
-        plainToInstance(ProductResponseDto, p, { excludeExtraneousValues: true })
+        plainToInstance(ProductResponseDto, p, { excludeExtraneousValues: true }),
       );
   }
 
@@ -81,8 +62,14 @@ export class ProductsService {
       throw new ConflictException(`Slug '${createProductDto.slug}' sudah digunakan`);
     }
 
-    if (createProductDto.createdBy !== undefined) {
-      await this.validateUser(createProductDto.createdBy);
+    // Validasi user via User Service (komunikasi HTTP)
+    const userExists = await this.userClientService.validateUserExists(
+      createProductDto.createdBy,
+    );
+    if (!userExists) {
+      throw new BadRequestException(
+        `User dengan ID ${createProductDto.createdBy} tidak ditemukan`,
+      );
     }
 
     const product: Product = {
@@ -111,7 +98,7 @@ export class ProductsService {
 
     this.products[index] = { ...this.products[index], ...updateProductDto };
     return plainToInstance(ProductResponseDto, this.products[index], {
-      excludeExtraneousValues: true
+      excludeExtraneousValues: true,
     });
   }
 
