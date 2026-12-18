@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Put, Delete,
+  Controller, Get, Post, Put, Patch, Delete,
   Param, Body, Query, HttpCode, HttpStatus,
   UseInterceptors, UseGuards, ParseIntPipe
 } from '@nestjs/common';
@@ -7,6 +7,7 @@ import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { QueryProductDto } from './dto/query-product.dto';
+import { ReduceStockDto } from './dto/reduce-stock.dto';
 import { ProductResponseDto } from './dto/product-response.dto';
 import { TransformInterceptor } from '../common/interceptors/transform.interceptor';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -28,6 +29,11 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
+  @Get(':id/detail')
+  async findOneDetail(@Param('id', ParseIntPipe) id: number) {
+    return this.productsService.findOneWithCreator(id);
+  }
+
   @Post()
   @Roles('admin')
   @HttpCode(HttpStatus.CREATED)
@@ -42,6 +48,14 @@ export class ProductsController {
     @Body() updateProductDto: UpdateProductDto,
   ): Promise<ProductResponseDto> {
     return this.productsService.update(id, updateProductDto);
+  }
+
+  @Patch(':id/reduce-stock')
+  async reduceStock(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() reduceStockDto: ReduceStockDto,
+  ): Promise<ProductResponseDto> {
+    return this.productsService.reduceStock(id, reduceStockDto.quantity);
   }
 
   @Delete(':id')
